@@ -53,9 +53,9 @@ insta = "1"
 proptest = "1"
 humantime-serde = "1"
 humantime = "2"
-olpc-cjson = "0.1.4"
 # Unused: intended for trailing-slash normalization on the query server.
 # tower-http = { version = "0.6", features = ["util", "normalize-path"] }
+serde_json_canonicalizer = "0.4.1"
 base64 = "0.22"
 base64-url = "3.0.2"
 ed25519-dalek = { version = "2.1", features = ["std"] }
