@@ -1,5 +1,7 @@
 # Unreleased
 
+* feat!: record per-domain enrollment history (consensus breaking), #155
+
 # Version 0.4.1 (2026-12-01)
 
 * feat: `--version` flag on all rust binaries, #175
