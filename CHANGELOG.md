@@ -1,5 +1,7 @@
 # Unreleased
 
+# Version 0.4.1 (2026-12-01)
+
 * feat: `--version` flag on all rust binaries, #175
 * ux: frontend explains what enrollment does, links to WEBCAT docs, #174
 * build: 7-day release cooldown for new cargo and npm dependencies (npm needs nodejs v24), #173
