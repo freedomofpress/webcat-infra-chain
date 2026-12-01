@@ -1,15 +1,22 @@
 # Unreleased
 
-* dev: update nix dependencies to nixos-26.05, #149
-* build: expose felidae-deployer, felidae-publish as nix packages, #149
-* ci: run the test suite and oracle WASM build in the nix devshell, #149
+# Version 0.4.1 (2026-12-01)
+
+* feat: `--version` flag on all rust binaries, #175
+* ux: frontend explains what enrollment does, links to WEBCAT docs, #174
+* build: 7-day release cooldown for new cargo and npm dependencies (npm needs nodejs v24), #173
+* dev: update nix dependencies to nixos-26.05, #180
+* build: expose felidae-deployer, felidae-publish as nix packages, #180
+* ci: run the test suite and oracle WASM build in the nix devshell, #180
+* ci: cache rust build artifacts in devshell jobs, #180
 * fix: temporarily include cstdint header via `CXXFLAGS`, #171
 * test: integration harness supervises spawned processes and keeps their logs, #168
 * test: sharper assertions, with four validators by default, #168
+* test: integration runs kept under `target/integration`, `latest` points at newest, #168
 * ci: set up nix via freedomofpress/actionslib, #168
 * lint: `just lint` runs clippy with `-D warnings`, gating CI, #168
 * dev: track .envrc in-repo, #168
-* fix(publish): drop validator_set from the printed light block, #166
+* fix(publish): drop validator_set from the printed light block, #169
 
 # Version 0.4.0 (2026-09-30)
 

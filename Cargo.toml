@@ -80,8 +80,9 @@ tag-message                = "Felidae version {{version}}"
 pre-release-commit-message = "chore: release version {{version}}"
 # Disable publishing to crates.io, for now.
 publish = false
-# Do commit, tag, and push the version bump, triggering a new release.
+# Tag the release; signed via git's own signing config. See docs/releasing.md.
 tag = true
+sign-tag = true
 # Don't push automatically; let the developer do that manually, after reviewing changes.
 push = false
 # Edit each crate's Cargo.toml, bumping versions for other workspace crates.
