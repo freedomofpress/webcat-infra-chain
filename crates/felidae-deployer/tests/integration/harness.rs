@@ -247,6 +247,8 @@ impl TestNetwork {
                 &node.abci_address(),
                 "--query-bind",
                 &format!("{}:{}", node.bind_address, node.ports.felidae_query),
+                "--cometbft-rpc",
+                &format!("http://{}:{}", node.bind_address, node.ports.cometbft_rpc),
                 "--homedir",
                 &node.felidae_home().to_string_lossy(),
             ])
