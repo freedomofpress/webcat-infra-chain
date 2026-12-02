@@ -7,11 +7,14 @@ use std::collections::HashMap;
 use std::process::Command;
 use std::time::Duration;
 
+use ics23::{CommitmentProof, HostFunctionsManager as Host};
+use prost::Message;
+use tendermint_rpc::{Client, HttpClient, Paging};
+
 use felidae_types::response::{
     AdminVote, ChainInfo, OracleVote, PendingObservation, ValidatorInfo,
 };
 use felidae_types::transaction::Config;
-use tendermint_rpc::{Client, HttpClient, Paging};
 
 // =============================================================================
 // RPC UTILITIES
@@ -449,6 +452,50 @@ pub fn query_history(
     let output = run_query_command(felidae_bin, "history", query_url, &[domain])?;
     let history: Vec<serde_json::Value> = serde_json::from_str(&output)?;
     Ok(history)
+}
+
+/// Verifies one key of a individual domain history response against the app hash, returning the key's value
+pub fn verify_history_proof(app_hash: &[u8], proven: &serde_json::Value) -> Option<Vec<u8>> {
+    let spec = cnidarium::ics23_spec();
+    let proofs: Vec<CommitmentProof> = proven["proof"]
+        .as_array()
+        .expect("proof is an array")
+        .iter()
+        .map(|p| CommitmentProof::decode(&*hex::decode(p.as_str().unwrap()).unwrap()).unwrap())
+        .collect();
+    let [in_substore, substore_in_app] = &proofs[..] else {
+        panic!("expected a proof in the substore and a proof of the substore");
+    };
+    let key = proven["key"]
+        .as_str()
+        .expect("should be a string")
+        .strip_prefix("history/");
+    let key = key.expect("key is in the history substore").as_bytes();
+    let value = proven["value"].as_str().map(|v| hex::decode(v).unwrap());
+
+    // The root of the history substore is the value under "history"
+    let Some(ics23::commitment_proof::Proof::Exist(substore)) = &substore_in_app.proof else {
+        panic!("expected an existence proof for the history substore");
+    };
+    let root = &substore.value;
+    assert!(
+        ics23::verify_membership::<Host>(
+            substore_in_app,
+            &spec,
+            &app_hash.to_vec(),
+            b"history",
+            root
+        ),
+        "history substore root is not under the app hash"
+    );
+    assert!(
+        match &value {
+            Some(value) => ics23::verify_membership::<Host>(in_substore, &spec, root, key, value),
+            None => ics23::verify_non_membership::<Host>(in_substore, &spec, root, key),
+        },
+        "key is not proven under the history substore root"
+    );
+    value
 }
 
 /// Queries the chain config via CLI.

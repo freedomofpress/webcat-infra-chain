@@ -17,6 +17,7 @@ use crate::harness::TestNetwork;
 use crate::helpers::{
     poll_until, query_config, query_enrollment_pending, query_enrollment_votes, query_history,
     query_snapshot, run_oracle_observe, run_query_command, submit_observation,
+    verify_history_proof,
 };
 
 /// Verifies that a 3-validator network can successfully bootstrap and produce blocks.
@@ -460,6 +461,38 @@ async fn test_oracle_unenrollment() -> color_eyre::Result<()> {
         "expected history in height order"
     );
     assert!(history.iter().all(|entry| entry["time"].is_string()));
+
+    // Proofs are one block behind because the apphash will appear in the header of the subsequent block
+    tokio::time::sleep(consensus_propagation_wait()).await;
+
+    let query_proof = |domain: &str| {
+        let args = [domain, "--proof"];
+        let output = run_query_command(&felidae_bin, "history", &network.query_url(), &args)?;
+        let proof: serde_json::Value = serde_json::from_str(&output)?;
+        let header = &proof["light_block"]["signed_header"]["header"];
+        assert_eq!(
+            header["height"].as_str().unwrap().parse::<u64>()?,
+            proof["block_height"].as_u64().unwrap() + 1
+        );
+        let app_hash = hex::decode(header["app_hash"].as_str().unwrap())?;
+        Ok::<_, color_eyre::Report>((proof, app_hash))
+    };
+
+    let (proof, app_hash) = query_proof(TEST_DOMAIN_UNENROLL.0)?;
+    assert_eq!(proof["count"]["key"], "history/count/.tech.webcat.goss");
+    let count = verify_history_proof(&app_hash, &proof["count"]);
+    assert_eq!(count, Some(prost::Message::encode_to_vec(&2u64)));
+    let entries = proof["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 2);
+    for (seq, entry) in entries.iter().enumerate() {
+        let key = format!("history/entry/.tech.webcat.goss/{seq:020}");
+        assert_eq!(entry["key"], key);
+        assert!(verify_history_proof(&app_hash, entry).is_some());
+    }
+
+    let (proof, app_hash) = query_proof("never-enrolled.tech.")?;
+    assert_eq!(verify_history_proof(&app_hash, &proof["count"]), None);
+    assert!(proof["entries"].as_array().unwrap().is_empty());
 
     Ok(())
 }
