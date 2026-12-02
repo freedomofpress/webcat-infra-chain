@@ -16,9 +16,10 @@ use fqdn::FQDN;
 use futures::StreamExt;
 use reqwest::StatusCode;
 use serde::Serialize;
+use tendermint_rpc::HttpClient;
 use tracing::debug;
 
-pub fn app(storage: Storage) -> Router {
+pub fn app(storage: Storage, _rpc: HttpClient) -> Router {
     let chain_info = {
         let storage = storage.clone();
         move || async move {
