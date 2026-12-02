@@ -6,6 +6,7 @@ use color_eyre::{
     eyre::{OptionExt, bail},
 };
 use felidae_state::Store;
+use tendermint_rpc::HttpClient;
 
 use super::Run;
 
@@ -19,6 +20,9 @@ pub struct Start {
     /// Socket address for the query server to bind to.
     #[clap(long, default_value = "127.0.0.1:8080")]
     query_bind: SocketAddr,
+    /// URL of the CometBFT RPC.
+    #[clap(long, default_value = "127.0.0.1:26657")]
+    cometbft_rpc: reqwest::Url,
     /// Home directory for storing state (defaults to platform-specific directory).
     #[clap(long)]
     pub homedir: Option<std::path::PathBuf>,
@@ -29,6 +33,7 @@ impl Run for Start {
         let Self {
             abci_bind,
             query_bind,
+            cometbft_rpc,
             homedir,
         } = self;
 
@@ -68,10 +73,12 @@ impl Run for Start {
                 })
         });
 
+        let rpc = HttpClient::new(cometbft_rpc.as_str())?;
+
         // Start the query server:
         let query = tokio::spawn(async move {
             let listener = tokio::net::TcpListener::bind(query_bind).await?;
-            axum::serve(listener, query::app(storage)).await?;
+            axum::serve(listener, query::app(storage, rpc)).await?;
 
             Ok::<_, Report>(())
         });
