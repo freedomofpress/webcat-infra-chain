@@ -137,11 +137,13 @@ impl Run for JoinNetwork {
             println!();
             println!("To start felidae:");
             println!(
-                "  felidae start --abci-bind {}:{} --query-bind {}:{} --homedir {}",
+                "  felidae start --abci-bind {}:{} --query-bind {}:{} --cometbft-rpc http://{}:{} --homedir {}",
                 node.bind_address,
                 node.ports.felidae_abci,
                 node.bind_address,
                 node.ports.felidae_query,
+                node.bind_address,
+                node.ports.cometbft_rpc,
                 node.felidae_home().display(),
             );
         }
