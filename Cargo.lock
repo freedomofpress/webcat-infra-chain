@@ -292,12 +292,6 @@ checksum = "4c7f02d4ea65f2c1853089ffd8d2787bdbc63de2f0d29dedbcf8ccdfa0ccd4cf"
 
 [[package]]
 name = "base64"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e1b586273c5702936fe7b7d6896644d8be71e6314cfe09d3167c95f712589e8"
-
-[[package]]
-name = "base64"
 version = "0.21.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d297deb1925b89f2ccc13d7635fa0714f12c87adce1c75356b39ca9b7178567"
@@ -621,7 +615,7 @@ dependencies = [
  "futures",
  "hex",
  "ibc-types",
- "ics23 0.12.0",
+ "ics23",
  "jmt",
  "metrics",
  "once_cell",
@@ -1262,7 +1256,6 @@ dependencies = [
  "hex",
  "ibc-proto 0.49.1",
  "ibc-types-core-commitment",
- "ics23 0.10.2",
  "prost 0.13.5",
  "reqwest 0.12.24",
  "serde",
@@ -1906,8 +1899,8 @@ dependencies = [
  "bytes",
  "cosmos-sdk-proto 0.25.0",
  "flex-error",
- "ics23 0.12.0",
- "informalsystems-pbjson 0.7.0",
+ "ics23",
+ "informalsystems-pbjson",
  "prost 0.13.5",
  "subtle-encoding",
  "tendermint-proto 0.39.1",
@@ -1924,8 +1917,8 @@ dependencies = [
  "bytes",
  "cosmos-sdk-proto 0.27.0",
  "flex-error",
- "ics23 0.12.0",
- "informalsystems-pbjson 0.7.0",
+ "ics23",
+ "informalsystems-pbjson",
  "prost 0.13.5",
  "subtle-encoding",
  "tendermint-proto 0.40.4",
@@ -1966,7 +1959,7 @@ dependencies = [
  "ibc-types-domain-type",
  "ibc-types-identifier",
  "ibc-types-timestamp",
- "ics23 0.12.0",
+ "ics23",
  "num-traits",
  "proc-macro2 0.1.10",
  "prost 0.13.5",
@@ -1995,7 +1988,7 @@ dependencies = [
  "ibc-types-domain-type",
  "ibc-types-identifier",
  "ibc-types-timestamp",
- "ics23 0.12.0",
+ "ics23",
  "num-traits",
  "prost 0.13.5",
  "serde",
@@ -2024,7 +2017,7 @@ dependencies = [
  "ibc-types-domain-type",
  "ibc-types-identifier",
  "ibc-types-timestamp",
- "ics23 0.12.0",
+ "ics23",
  "num-traits",
  "primitive-types",
  "prost 0.13.5",
@@ -2057,7 +2050,7 @@ dependencies = [
  "ibc-types-domain-type",
  "ibc-types-identifier",
  "ibc-types-timestamp",
- "ics23 0.12.0",
+ "ics23",
  "num-traits",
  "prost 0.13.5",
  "safe-regex",
@@ -2110,7 +2103,7 @@ dependencies = [
  "ibc-types-domain-type",
  "ibc-types-identifier",
  "ibc-types-timestamp",
- "ics23 0.12.0",
+ "ics23",
  "num-traits",
  "primitive-types",
  "prost 0.13.5",
@@ -2179,23 +2172,6 @@ dependencies = [
 
 [[package]]
 name = "ics23"
-version = "0.10.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "442d4bab37956e76f739c864f246c825d87c0bb7f9afa65660c57833c91bf6d4"
-dependencies = [
- "anyhow",
- "bytes",
- "hex",
- "informalsystems-pbjson 0.6.0",
- "prost 0.11.9",
- "ripemd",
- "serde",
- "sha2 0.10.9",
- "sha3",
-]
-
-[[package]]
-name = "ics23"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73b17f1a5bd7d12ad30a21445cfa5f52fd7651cb3243ba866f9916b1ec112f12"
@@ -2205,7 +2181,7 @@ dependencies = [
  "blake3",
  "bytes",
  "hex",
- "informalsystems-pbjson 0.7.0",
+ "informalsystems-pbjson",
  "prost 0.13.5",
  "ripemd",
  "serde",
@@ -2386,16 +2362,6 @@ dependencies = [
 
 [[package]]
 name = "informalsystems-pbjson"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b4eecd90f87bea412eac91c6ef94f6b1e390128290898cbe14f2b926787ae1fb"
-dependencies = [
- "base64 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "informalsystems-pbjson"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9aa4a0980c8379295100d70854354e78df2ee1c6ca0f96ffe89afeb3140e3a3d"
@@ -2492,7 +2458,7 @@ dependencies = [
  "digest 0.10.7",
  "hashbrown 0.13.2",
  "hex",
- "ics23 0.12.0",
+ "ics23",
  "itertools 0.10.5",
  "mirai-annotations",
  "num-derive",
@@ -3183,16 +3149,6 @@ dependencies = [
 
 [[package]]
 name = "prost"
-version = "0.11.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b82eaa1d779e9a4bc1c3217db8ffbeabaae1dca241bf70183242128d48681cd"
-dependencies = [
- "bytes",
- "prost-derive 0.11.9",
-]
-
-[[package]]
-name = "prost"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2796faa41db3ec313a31f7624d9286acf277b52de526150b7e69f3debf891ee5"
@@ -3229,19 +3185,6 @@ dependencies = [
  "regex",
  "syn 2.0.106",
  "tempfile",
-]
-
-[[package]]
-name = "prost-derive"
-version = "0.11.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5d2d8d10f3c6ded6da8b05b5fb3b8a5082514344d56c9f871412d29b4e075b4"
-dependencies = [
- "anyhow",
- "itertools 0.10.5",
- "proc-macro2 1.0.101",
- "quote",
- "syn 1.0.109",
 ]
 
 [[package]]

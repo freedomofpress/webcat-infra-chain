@@ -109,3 +109,5 @@ lint:
   cargo clippy --workspace --all-features --all-targets -- -D warnings
   cargo fmt --all --check
   just nix-lint
+
+alias check := lint

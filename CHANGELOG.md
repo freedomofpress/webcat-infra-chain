@@ -1,5 +1,7 @@
 # Unreleased
 
+* chore: prune unused rust dependencies
+
 # Version 0.4.1 (2026-12-01)
 
 * feat: `--version` flag on all rust binaries, #175
