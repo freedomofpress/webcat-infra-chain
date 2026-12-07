@@ -72,6 +72,10 @@ pub enum ObserveError {
     SubdomainLimitExceeded,
     #[error("The domain is not valid for enrollment under its zone.")]
     InvalidDomainForZone,
+    /// The enrollment file the domain serves is malformed or unsupported. The detail describes
+    /// that (public) file, so the operator can fix it.
+    #[error("{0}")]
+    InvalidEnrollment(String),
     #[error("Observation was rejected by the network.")]
     NetworkRejected,
     #[error("Network error communicating with the chain. Please try again.")]
@@ -94,6 +98,7 @@ impl ObserveError {
             Self::CannotUnenrollNotEnrolled => StatusCode::UNPROCESSABLE_ENTITY,
             Self::SubdomainLimitExceeded => StatusCode::UNPROCESSABLE_ENTITY,
             Self::InvalidDomainForZone => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::InvalidEnrollment(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::NetworkRejected => StatusCode::INTERNAL_SERVER_ERROR,
             Self::NetworkError => StatusCode::INTERNAL_SERVER_ERROR,
             Self::ObservationFailed => StatusCode::INTERNAL_SERVER_ERROR,
@@ -113,6 +118,11 @@ impl IntoResponse for ObserveError {
 }
 
 fn observation_error(e: &Report) -> ObserveError {
+    use felidae_oracle::Error::{Enrollment, InvalidEnrollment};
+    if let Some(e @ (Enrollment(_) | InvalidEnrollment(_))) = e.downcast_ref() {
+        return ObserveError::InvalidEnrollment(e.to_string());
+    }
+
     let diagnostic = format!("{e}");
 
     if diagnostic.contains("tx already exists in cache") {
@@ -408,4 +418,34 @@ async fn handle_observe(
         message: "observation submitted successfully".to_string(),
         tx_hash: None,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_enrollment_reaches_the_user() {
+        let reason =
+            "enrollment_schema is required; unversioned enrollments are no longer accepted";
+        let report = Report::from(felidae_oracle::Error::InvalidEnrollment(reason.to_string()));
+        let error = observation_error(&report);
+        assert_eq!(error.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(error.to_string(), format!("invalid enrollment: {reason}"));
+    }
+
+    #[test]
+    fn unparseable_enrollment_reaches_the_user() {
+        let parse = serde_json::from_str::<serde_json::Value>("<html>").unwrap_err();
+        let error = observation_error(&Report::from(felidae_oracle::Error::from(parse)));
+        assert_eq!(error.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(error.to_string().starts_with("invalid enrollment JSON: "));
+    }
+
+    #[test]
+    fn other_failures_stay_opaque() {
+        let error = observation_error(&color_eyre::eyre::eyre!("disk on fire"));
+        assert!(matches!(error, ObserveError::ObservationFailed));
+        assert_eq!(error.status_code(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
 }

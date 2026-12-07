@@ -3,6 +3,8 @@
 * feat!: oracles require enrollment format v1 (`enrollment_schema: 1`, with no `cas_url`), hashed as JCS (RFC 8785) instead of OLPC canonical JSON, #167
   * Breaking for site operators: unversioned enrollments are no longer observed. Those already on chain stay enrolled, but must migrate to v1 before they can change.
   * Not consensus-breaking: validators treat the observed hash as opaque.
+* fix(oracle): `/observe` reports why an enrollment file was rejected, #167
+* test: known-answer vectors for enrollment canonicalization and hashing, `just test-vectors`, #167
 * chore: prune unused rust dependencies
 
 # Version 0.4.1 (2026-12-01)

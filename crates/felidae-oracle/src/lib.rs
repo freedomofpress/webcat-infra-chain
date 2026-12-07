@@ -7,10 +7,9 @@
 //! used in native Rust code. Due to the cross-compilation requirements, it has a slightly more
 //! stringly-typed interface than otherwise one might prefer.
 
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+mod enrollment;
 
-use ed25519_dalek::VerifyingKey;
+use enrollment::Enrollment;
 use sha2::Digest;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
@@ -61,75 +60,16 @@ type WitnessError = JsError;
 #[cfg(not(target_arch = "wasm32"))]
 type WitnessError = Error;
 
-/// Enrollment policy structure as defined in the spec:
-/// https://github.com/freedomofpress/webcat-spec/blob/main/server.md
-///
-/// Add new versions as new variants rather than by changing an existing struct.
-#[derive(Serialize)]
-#[serde(untagged)]
-enum Enrollment {
-    /// Enrollment with `enrollment_schema` of `1`.
-    V1(EnrollmentV1),
-}
-
-impl Enrollment {
-    /// Parse an enrollment JSON document, dispatch based on the `enrollment_schema` field.
-    fn parse(json: &str) -> Result<Self, Error> {
-        let value: serde_json::Value = serde_json::from_str(json)?;
-        match value.get("enrollment_schema") {
-            None => Err(Error::InvalidEnrollment(
-                "enrollment_schema is required; unversioned enrollments are no longer accepted"
-                    .to_string(),
-            )),
-            Some(schema) if schema == 1 => Ok(Enrollment::V1(serde_json::from_value(value)?)),
-            Some(schema) => Err(Error::InvalidEnrollment(format!(
-                "unsupported version: {schema}"
-            ))),
-        }
+/// What an oracle reports for the body served at a domain's enrollment path: the hash of a
+/// valid enrollment, or `NotFound` for the empty string (which stands for "nothing served").
+fn observe(enrollment: &str) -> Result<HashObserved, Error> {
+    if enrollment.is_empty() {
+        return Ok(HashObserved::NotFound);
     }
-}
-
-/// Enrollment format with `enrollment_schema: 1`
-///
-/// The changes in this enrollment format relative to the unversioned are:
-/// - `cas_url` is removed (in favor of having the well-known directory on the site itself)
-#[derive(Serialize, Deserialize)]
-#[serde(tag = "type")]
-#[serde(rename_all = "lowercase")]
-#[serde(deny_unknown_fields)]
-enum EnrollmentV1 {
-    /// Sigstore enrollment structure
-    Sigstore {
-        /// The version of the enrollment format - this must always be 1 for this struct.
-        enrollment_schema: u32,
-        /// A Sigstore trusted root JSON document.
-        trusted_root: serde_json::Value,
-        /// A map of expected certificate claims, keyed by OID.
-        /// Each entry must match exactly and all conditions are evaluated
-        /// as a logical AND.
-        ///
-        /// Examples:
-        /// - "2.5.29.17" => "alice@example.com"
-        /// - "1.3.6.1.4.1.57264.1.8" => "https://token.actions.githubusercontent.com"
-        claims: BTreeMap<String, String>,
-        /// The maximum number of seconds a manifest may remain valid after its signing timestamp.
-        max_age: u64,
-    },
-    /// Sigsum enrollment structure
-    Sigsum {
-        /// The version of the enrollment format - this must always be 1 for this struct.
-        enrollment_schema: u32,
-        /// An array of Ed25519 public keys, base64url-encoded.
-        signers: Vec<String>,
-        /// The minimum number of distinct valid signatures required to accept a manifest as valid.
-        threshold: u32,
-        /// A base64url-encoded string representing the compiled Sigsum policy.
-        policy: String,
-        /// The maximum number of seconds a manifest may remain valid after its signing timestamp.
-        max_age: u64,
-        /// A mapping of Sigsum log public keys (base64url-encoded) to their corresponding log URLs.
-        logs: BTreeMap<String, String>,
-    },
+    let enrollment = Enrollment::parse(enrollment)?;
+    Ok(HashObserved::Hash(
+        sha2::Sha256::digest(enrollment.canonical()?).into(),
+    ))
 }
 
 /// Create a hex-encoded, signed transaction witnessing the given observation on the given chain,
@@ -152,116 +92,7 @@ pub fn witness(
         .map_err(|_| Error::InvalidSigningKey)?;
     let identity = Identity::from_keypair(&keypair);
 
-    // Get the canonical hash of the enrollment:
-    let hash_observed = if !enrollment.is_empty() {
-        let enrollment = Enrollment::parse(&enrollment)?;
-
-        // Validate enrollment constraints from the spec
-        // https://github.com/freedomofpress/webcat-spec/blob/main/server.md
-        match &enrollment {
-            Enrollment::V1(EnrollmentV1::Sigstore {
-                trusted_root,
-                claims,
-                ..
-            }) => {
-                // Validate trusted_root is a valid JSON object
-                if !trusted_root.is_object() {
-                    return Err(Error::InvalidEnrollment(
-                        "trusted_root must be a valid JSON object".to_string(),
-                    )
-                    .into());
-                }
-
-                // Validate claims is not empty
-                if claims.is_empty() {
-                    return Err(
-                        Error::InvalidEnrollment("claims must not be empty".to_string()).into(),
-                    );
-                }
-
-                // Validate each OID and value
-                for (oid, value) in claims {
-                    if oid.trim().is_empty() {
-                        return Err(Error::InvalidEnrollment(
-                            "claim OID must not be empty".to_string(),
-                        )
-                        .into());
-                    }
-
-                    if value.trim().is_empty() {
-                        return Err(Error::InvalidEnrollment(format!(
-                            "claim value for OID {} must not be empty",
-                            oid
-                        ))
-                        .into());
-                    }
-                }
-            }
-            Enrollment::V1(EnrollmentV1::Sigsum {
-                signers,
-                threshold,
-                policy,
-                logs,
-                ..
-            }) => {
-                // Threshold must be at least 1.
-                if *threshold == 0 {
-                    return Err(Error::InvalidEnrollment(
-                        "threshold must be at least 1".to_string(),
-                    )
-                    .into());
-                }
-
-                // From the spec:
-                // The value of threshold MUST be less than or equal to the number of entries in signers
-                if *threshold as usize > signers.len() {
-                    return Err(Error::InvalidEnrollment(format!(
-                        "threshold ({}) must be less than or equal to the number of signers ({})",
-                        threshold,
-                        signers.len()
-                    ))
-                    .into());
-                }
-
-                // Validate the policy is a valid base64url string.
-                let _policy = base64_url::decode(policy).map_err(|_| {
-                    Error::InvalidEnrollment("policy must be a valid base64url string".to_string())
-                })?;
-
-                // Validate that each key is a valid base64url-encoded Ed25519 public key.
-                for key in signers {
-                    let key_bytes = base64_url::decode(key).map_err(|_| {
-                        Error::InvalidEnrollment("key must be a valid base64url string".to_string())
-                    })?;
-                    // Try to parse as Ed25519 public key (must be exactly 32 bytes and valid)
-                    let key_array: [u8; 32] = key_bytes.try_into().map_err(|_| {
-                        Error::InvalidEnrollment(
-                            "Ed25519 public key must be exactly 32 bytes".to_string(),
-                        )
-                    })?;
-                    VerifyingKey::from_bytes(&key_array).map_err(|_| {
-                        Error::InvalidEnrollment("invalid Ed25519 public key".to_string())
-                    })?;
-                }
-
-                // Validate that each log key is a valid base64url string.
-                for log_key in logs.keys() {
-                    base64_url::decode(log_key).map_err(|_| {
-                        Error::InvalidEnrollment(
-                            "log key must be a valid base64url string".to_string(),
-                        )
-                    })?;
-                }
-            }
-        }
-
-        let canonicalized =
-            serde_json_canonicalizer::to_vec(&enrollment).map_err(Error::Canonicalization)?;
-        let canonical_hash = sha2::Sha256::digest(&canonicalized).into();
-        HashObserved::Hash(canonical_hash)
-    } else {
-        HashObserved::NotFound
-    };
+    let hash_observed = observe(&enrollment)?;
 
     let tx = transaction::Builder::new(ChainId(chain_id))
         .observe(
@@ -292,3 +123,6 @@ pub fn witness(
 
     Ok(hex::encode(tx))
 }
+
+#[cfg(test)]
+mod tests;

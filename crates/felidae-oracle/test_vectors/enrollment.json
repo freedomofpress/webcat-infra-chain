@@ -1,0 +1,562 @@
+{
+  "description": "Known answers for what an oracle observes at /.well-known/webcat/enrollment.json. `document`: a string is the body exactly as served; any other JSON value stands for its serialization. `accept`: the body is hashed; `canonical` is its RFC 8785 (JCS) encoding and `sha256` the hex digest the chain records. `reject`: no observation is made; `error` is a substring of the oracle's error. Check `accept` against the reference implementation with `node reference.mjs`.",
+  "accept": [
+    {
+      "name": "sigsum-minimal",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "canonical": "{\"enrollment_schema\":1,\"logs\":{},\"max_age\":86400,\"policy\":\"AAAA\",\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"type\":\"sigsum\"}",
+      "sha256": "3b0128860da889bf68e0f07ec961c752aa0b10ad13190e94dec3497920210ff0"
+    },
+    {
+      "name": "sigsum-multisig",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+          "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"
+        ],
+        "threshold": 2,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {
+          "_FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU": "https://log.example.com"
+        }
+      },
+      "canonical": "{\"enrollment_schema\":1,\"logs\":{\"_FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU\":\"https://log.example.com\"},\"max_age\":86400,\"policy\":\"AAAA\",\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\",\"PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw\"],\"threshold\":2,\"type\":\"sigsum\"}",
+      "sha256": "b494ac0fb1c53c1b91c9de913203532de8d7389e80a59aa0134580a3312ef30d"
+    },
+    {
+      "name": "sigsum-multisig-reordered-and-indented",
+      "document": "{\n    \"logs\": {\n        \"_FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU\": \"https://log.example.com\"\n    },\n    \"max_age\": 86400,\n    \"policy\": \"AAAA\",\n    \"threshold\": 2,\n    \"signers\": [\n        \"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\",\n        \"PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw\"\n    ],\n    \"enrollment_schema\": 1,\n    \"type\": \"sigsum\"\n}\n",
+      "canonical": "{\"enrollment_schema\":1,\"logs\":{\"_FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU\":\"https://log.example.com\"},\"max_age\":86400,\"policy\":\"AAAA\",\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\",\"PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw\"],\"threshold\":2,\"type\":\"sigsum\"}",
+      "sha256": "b494ac0fb1c53c1b91c9de913203532de8d7389e80a59aa0134580a3312ef30d"
+    },
+    {
+      "name": "sigsum-duplicate-key-last-wins",
+      "document": "{\"type\":\"sigsum\",\"enrollment_schema\":1,\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":9,\"threshold\":1,\"policy\":\"AAAA\",\"max_age\":86400,\"logs\":{}}",
+      "canonical": "{\"enrollment_schema\":1,\"logs\":{},\"max_age\":86400,\"policy\":\"AAAA\",\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"type\":\"sigsum\"}",
+      "sha256": "3b0128860da889bf68e0f07ec961c752aa0b10ad13190e94dec3497920210ff0"
+    },
+    {
+      "name": "sigsum-max-age-above-2^53-rounds-to-double",
+      "document": "{\"type\":\"sigsum\",\"enrollment_schema\":1,\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"policy\":\"AAAA\",\"max_age\":9007199254740993,\"logs\":{}}",
+      "canonical": "{\"enrollment_schema\":1,\"logs\":{},\"max_age\":9007199254740992,\"policy\":\"AAAA\",\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"type\":\"sigsum\"}",
+      "sha256": "f03c8b5e16d3be2e447805b0b17a1ea7b4d65723b3cfce388a3230497c93b40a"
+    },
+    {
+      "name": "sigstore-minimal",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          "1.3.6.1.4.1.57264.1.8": "https://token.actions.githubusercontent.com"
+        },
+        "max_age": 86400
+      },
+      "canonical": "{\"claims\":{\"1.3.6.1.4.1.57264.1.8\":\"https://token.actions.githubusercontent.com\"},\"enrollment_schema\":1,\"max_age\":86400,\"trusted_root\":{},\"type\":\"sigstore\"}",
+      "sha256": "a5a086228c3e3b4aac7e298c3e99449b7fe04ae492e2bfbb7d5830164d0ba30e"
+    },
+    {
+      "name": "sigstore-two-claims",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          "2.5.29.17": "alice@example.com",
+          "1.3.6.1.4.1.57264.1.8": "https://token.actions.githubusercontent.com"
+        },
+        "max_age": 86400
+      },
+      "canonical": "{\"claims\":{\"1.3.6.1.4.1.57264.1.8\":\"https://token.actions.githubusercontent.com\",\"2.5.29.17\":\"alice@example.com\"},\"enrollment_schema\":1,\"max_age\":86400,\"trusted_root\":{},\"type\":\"sigstore\"}",
+      "sha256": "ec734ba23725692e0c92ac0655806c8e736b5f4f7673308198e9b0b52fef2c2b"
+    },
+    {
+      "name": "sigstore-trusted-root-rfc8785-examples",
+      "document": "{\"type\":\"sigstore\",\"enrollment_schema\":1,\"max_age\":86400,\"claims\":{\"2.5.29.17\":\"alice@example.com\"},\"trusted_root\":{\"numbers\":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001,-0.0],\"string\":\"\\u20ac$\\u000F\\u000aA'\\u0042\\u0022\\u005c\\\\\\\"\\/\",\"literals\":[null,true,false],\"not-nfc\":\"e\\u0301\",\"sorting\":{\"\\u20ac\":\"Euro Sign\",\"\\r\":\"Carriage Return\",\"\\ufb33\":\"Hebrew Letter Dalet With Dagesh\",\"1\":\"One\",\"\\ud83d\\ude00\":\"Emoji: Grinning Face\",\"\\u0080\":\"Control\",\"\\u00f6\":\"Latin Small Letter O With Diaeresis\"}}}",
+      "canonical": "{\"claims\":{\"2.5.29.17\":\"alice@example.com\"},\"enrollment_schema\":1,\"max_age\":86400,\"trusted_root\":{\"literals\":[null,true,false],\"not-nfc\":\"é\",\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27,0],\"sorting\":{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\",\"€\":\"Euro Sign\",\"😀\":\"Emoji: Grinning Face\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\"},\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"},\"type\":\"sigstore\"}",
+      "sha256": "a73e9d92aeffd1f7365c40eec96e3164b9a914b00a7bd858b9e26ffcc2eea3e4"
+    }
+  ],
+  "reject": [
+    {
+      "name": "unversioned-v0-sigsum",
+      "document": {
+        "type": "sigsum",
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {},
+        "cas_url": "https://example.com/cas"
+      },
+      "error": "enrollment_schema is required"
+    },
+    {
+      "name": "unversioned-v0-sigstore",
+      "document": {
+        "type": "sigstore",
+        "trusted_root": {},
+        "claims": {
+          "1.3.6.1.4.1.57264.1.8": "https://token.actions.githubusercontent.com"
+        },
+        "max_age": 86400
+      },
+      "error": "enrollment_schema is required"
+    },
+    {
+      "name": "v1-with-cas_url",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {},
+        "cas_url": "https://example.com/cas"
+      },
+      "error": "unknown field `cas_url`"
+    },
+    {
+      "name": "schema-0",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 0,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "unsupported version: 0"
+    },
+    {
+      "name": "schema-2",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 2,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "unsupported version: 2"
+    },
+    {
+      "name": "schema-as-string",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": "1",
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "unsupported version: \"1\""
+    },
+    {
+      "name": "schema-as-float",
+      "document": "{\"type\":\"sigsum\",\"enrollment_schema\":1.0,\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"policy\":\"AAAA\",\"max_age\":86400,\"logs\":{}}",
+      "error": "unsupported version: 1.0"
+    },
+    {
+      "name": "schema-null",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": null,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "unsupported version: null"
+    },
+    {
+      "name": "type-unknown",
+      "document": {
+        "type": "pgp",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "unknown variant `pgp`"
+    },
+    {
+      "name": "type-missing",
+      "document": {
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "missing field `type`"
+    },
+    {
+      "name": "type-uppercase",
+      "document": {
+        "type": "Sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "unknown variant `Sigsum`"
+    },
+    {
+      "name": "not-json",
+      "document": "<!doctype html><title>Not Found</title>",
+      "error": "invalid enrollment JSON"
+    },
+    {
+      "name": "whitespace-only",
+      "document": " \n",
+      "error": "invalid enrollment JSON"
+    },
+    {
+      "name": "json-null",
+      "document": null,
+      "error": "enrollment_schema is required"
+    },
+    {
+      "name": "json-array",
+      "document": [
+        {
+          "type": "sigsum",
+          "enrollment_schema": 1,
+          "signers": [
+            "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+          ],
+          "threshold": 1,
+          "policy": "AAAA",
+          "max_age": 86400,
+          "logs": {}
+        }
+      ],
+      "error": "enrollment_schema is required"
+    },
+    {
+      "name": "trailing-garbage",
+      "document": "{\"type\":\"sigsum\",\"enrollment_schema\":1,\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"policy\":\"AAAA\",\"max_age\":86400,\"logs\":{}}{}",
+      "error": "trailing characters"
+    },
+    {
+      "name": "sigsum-unknown-field",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {},
+        "comment": "hi"
+      },
+      "error": "unknown field `comment`"
+    },
+    {
+      "name": "sigsum-missing-logs",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400
+      },
+      "error": "missing field `logs`"
+    },
+    {
+      "name": "sigsum-threshold-zero",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 0,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "threshold must be at least 1"
+    },
+    {
+      "name": "sigsum-threshold-above-signers",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 2,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "threshold (2) must be less than or equal to the number of signers (1)"
+    },
+    {
+      "name": "sigsum-threshold-negative",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": -1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "expected u32"
+    },
+    {
+      "name": "sigsum-no-signers",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "threshold (1) must be less than or equal to the number of signers (0)"
+    },
+    {
+      "name": "sigsum-signer-not-base64url",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "!!!"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "key must be a valid base64url string"
+    },
+    {
+      "name": "sigsum-signer-31-bytes",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "Ed25519 public key must be exactly 32 bytes"
+    },
+    {
+      "name": "sigsum-policy-not-base64url",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "!!!",
+        "max_age": 86400,
+        "logs": {}
+      },
+      "error": "policy must be a valid base64url string"
+    },
+    {
+      "name": "sigsum-log-key-not-base64url",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": 86400,
+        "logs": {
+          "!!!": "https://log.example.com"
+        }
+      },
+      "error": "log key must be a valid base64url string"
+    },
+    {
+      "name": "sigsum-max-age-as-float",
+      "document": "{\"type\":\"sigsum\",\"enrollment_schema\":1,\"signers\":[\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"],\"threshold\":1,\"policy\":\"AAAA\",\"max_age\":86400.0,\"logs\":{}}",
+      "error": "expected u64"
+    },
+    {
+      "name": "sigsum-max-age-negative",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": -1,
+        "logs": {}
+      },
+      "error": "expected u64"
+    },
+    {
+      "name": "sigsum-max-age-as-string",
+      "document": {
+        "type": "sigsum",
+        "enrollment_schema": 1,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ],
+        "threshold": 1,
+        "policy": "AAAA",
+        "max_age": "86400",
+        "logs": {}
+      },
+      "error": "expected u64"
+    },
+    {
+      "name": "sigstore-unknown-field",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          "1.3.6.1.4.1.57264.1.8": "https://token.actions.githubusercontent.com"
+        },
+        "max_age": 86400,
+        "cas_url": "https://example.com/cas"
+      },
+      "error": "unknown field `cas_url`"
+    },
+    {
+      "name": "sigstore-sigsum-field",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          "1.3.6.1.4.1.57264.1.8": "https://token.actions.githubusercontent.com"
+        },
+        "max_age": 86400,
+        "signers": [
+          "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"
+        ]
+      },
+      "error": "unknown field `signers`"
+    },
+    {
+      "name": "sigstore-trusted-root-not-object",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": "root",
+        "claims": {
+          "1.3.6.1.4.1.57264.1.8": "https://token.actions.githubusercontent.com"
+        },
+        "max_age": 86400
+      },
+      "error": "trusted_root must be a valid JSON object"
+    },
+    {
+      "name": "sigstore-claims-empty",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {},
+        "max_age": 86400
+      },
+      "error": "claims must not be empty"
+    },
+    {
+      "name": "sigstore-claim-oid-blank",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          " ": "x"
+        },
+        "max_age": 86400
+      },
+      "error": "claim OID must not be empty"
+    },
+    {
+      "name": "sigstore-claim-value-blank",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          "2.5.29.17": " "
+        },
+        "max_age": 86400
+      },
+      "error": "claim value for OID 2.5.29.17 must not be empty"
+    },
+    {
+      "name": "sigstore-claim-value-not-string",
+      "document": {
+        "type": "sigstore",
+        "enrollment_schema": 1,
+        "trusted_root": {},
+        "claims": {
+          "2.5.29.17": 1
+        },
+        "max_age": 86400
+      },
+      "error": "expected a string"
+    }
+  ]
+}
