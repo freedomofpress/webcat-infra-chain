@@ -38,6 +38,7 @@ jobs:
           key: ${{ hashFiles('flake.lock') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: nix develop --command cargo test
+      - run: nix develop --command just test-vectors
 
   build_wasm:
     name: Build oracle WASM

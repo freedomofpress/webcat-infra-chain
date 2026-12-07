@@ -25,6 +25,10 @@ build-felidae:
 test:
     cargo nextest run
 
+# Check the enrollment test vectors against an independent JCS (RFC 8785) implementation
+test-vectors:
+    node crates/felidae-oracle/test_vectors/reference.mjs
+
 # Each integration run keeps its network trees (state + logs) here, newest at `latest`.
 integration_runs := justfile_directory() / "target/integration"
 integration_run := integration_runs / datetime("%Y%m%d-%H%M%S")
