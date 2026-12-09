@@ -134,6 +134,12 @@ impl<S: StateReadExt + StateWriteExt + 'static> State<S> {
             validator_changes.extend(changes);
         }
 
+        // Switch on enrollment history if the config indicates it is time
+        // (the config in question may have _just_ been applied above).
+        // This goes before the canonical updates below such that this block's changes are recorded
+        // after the backfilled entries.
+        self.activate_history_if_due().await?;
+
         // Process ripe pending oracle observations into canonical state
         for (subdomain, vote_value) in self
             .oracle_voting()
