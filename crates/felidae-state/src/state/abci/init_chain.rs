@@ -171,6 +171,7 @@ mod tests {
             onion: OnionConfig { enabled: false },
             validators: vec![],
             validator_config: ValidatorConfig::default(),
+            history_activation_height: None,
         }
     }
 
@@ -265,6 +266,7 @@ mod tests {
             onion: OnionConfig { enabled: false },
             validators: vec![],
             validator_config: ValidatorConfig::default(),
+            history_activation_height: None,
         };
         let err = run_init_chain(app_state_bytes(&config)).await.unwrap_err();
         assert!(

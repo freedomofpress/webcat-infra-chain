@@ -57,6 +57,7 @@ impl Config {
                     missed_blocks_max,
                     unjail_missed_max,
                 },
+            history_activation_height: _, // Any valid height is allowed
         } = self;
 
         // Check that the voting configs are valid:
@@ -238,6 +239,7 @@ mod tests {
                 public_key: ValidatorKey::from_bytes(&[1u8; 32]).expect("valid ed25519 key"),
             }],
             validator_config: ValidatorConfig::default(),
+            history_activation_height: None,
         }
     }
 
@@ -262,6 +264,7 @@ mod tests {
             onion: OnionConfig { enabled: false },
             validators: vec![],
             validator_config: ValidatorConfig::default(),
+            history_activation_height: None,
         }
     }
 

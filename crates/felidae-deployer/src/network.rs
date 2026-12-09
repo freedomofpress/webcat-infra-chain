@@ -632,6 +632,7 @@ pub fn felidae_config(
         onion: OnionConfig { enabled: false },
         validators: vec![],
         validator_config: ValidatorConfig::default(),
+        history_activation_height: Some(1u32.into()),
     };
     config.check_stateless()?;
     Ok(config)

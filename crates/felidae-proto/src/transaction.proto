@@ -39,6 +39,8 @@ message Config {
     int64 version = 4;
     repeated Validator validators = 5;
     ValidatorConfig validator_config = 6;
+    // Block height at which enrollment history recording begins
+    optional int64 history_activation_height = 7;
 }
 
 message OracleVoteValue {
