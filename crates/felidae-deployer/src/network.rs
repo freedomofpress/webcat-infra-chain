@@ -459,7 +459,7 @@ impl Network {
             let query_bind = format!("{}:{}", node.bind_address, node.ports.felidae_query);
             processes.push(format!(
                 r#"  {name}:
-    command: {felidae_cmd} start --abci-bind {abci_bind} --query-bind {query_bind} --homedir {home}{working_dir}
+    command: {felidae_cmd} start --abci-bind {abci_bind} --query-bind {query_bind} --cometbft-rpc http://{rpc_host}:{rpc_port} --homedir {home}{working_dir}
     depends_on:
       {cometbft_dep}:
         condition: process_started
@@ -470,6 +470,8 @@ impl Network {
                 felidae_cmd = felidae_command,
                 abci_bind = node.abci_address(),
                 query_bind = query_bind,
+                rpc_host = node.bind_address,
+                rpc_port = node.ports.cometbft_rpc,
                 home = felidae_home.display(),
                 cometbft_dep = cometbft_name,
                 working_dir = working_dir_line,
@@ -630,6 +632,7 @@ pub fn felidae_config(
         onion: OnionConfig { enabled: false },
         validators: vec![],
         validator_config: ValidatorConfig::default(),
+        history_activation_height: Some(1u32.into()),
     };
     config.check_stateless()?;
     Ok(config)

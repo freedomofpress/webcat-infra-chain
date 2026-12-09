@@ -634,6 +634,7 @@ mod tests {
             onion: OnionConfig { enabled: false },
             validators: vec![],
             validator_config,
+            history_activation_height: None,
         }
     }
 

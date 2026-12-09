@@ -54,6 +54,7 @@ fn test_config(oracle: &Identity, obs_timeout_secs: u64, max_subdomains: u64) ->
         onion: OnionConfig { enabled: false },
         validators: vec![],
         validator_config: ValidatorConfig::default(),
+        history_activation_height: None,
     }
 }
 
@@ -564,6 +565,7 @@ async fn test_limit_check_pending_subdomain_counts_toward_limit() {
 async fn test_canonical_history_records_all_changes() {
     let (store, _dir) = setup_state(300, 10).await;
     let mut state = store.state.write().await;
+    activate_history(&mut state, 5).await;
 
     let domain = Domain {
         name: FQDN::from_ascii_str("example.com.").unwrap(),
@@ -626,6 +628,159 @@ async fn test_canonical_history_records_all_changes() {
             "entry/.com.example/00000000000000000000",
             "entry/.com.example/00000000000000000001",
             "entry/.com.example/00000000000000000002",
+        ]
+    );
+}
+
+/// Set the history activation height in the config and see if it's time to activate.
+async fn activate_history(state: &mut crate::State<impl crate::StateWriteExt + 'static>, at: u32) {
+    let mut config = state.config().await.unwrap();
+    config.history_activation_height = Some(Height::from(at));
+    state.set_config(config).await.unwrap();
+    state.activate_history_if_due().await.unwrap();
+}
+
+#[tokio::test]
+async fn test_history_not_recorded_before_activation() {
+    let (store, _dir) = setup_state(300, 10).await;
+    let mut state = store.state.write().await;
+
+    let domain = Domain {
+        name: FQDN::from_ascii_str("example.com.").unwrap(),
+    };
+
+    // With no activation height in the config, a canonical change leaves the history substore
+    // untouched, so the history substore should not change the app hash.
+    state.activate_history_if_due().await.unwrap();
+    state
+        .update_canonical(domain.clone(), HashObserved::Hash([1u8; 32]))
+        .await
+        .unwrap();
+    assert_eq!(state.history_start_height().await.unwrap(), None);
+
+    // An activation height in the future should change nothing either (the current height is 5).
+    activate_history(&mut state, 6).await;
+    state
+        .update_canonical(domain.clone(), HashObserved::Hash([2u8; 32]))
+        .await
+        .unwrap();
+    assert_eq!(state.history_start_height().await.unwrap(), None);
+    assert_eq!(state.canonical_history(domain).await.unwrap(), vec![]);
+
+    let keys: Vec<String> = StateReadExt::prefix_keys(&state.store, History, "")
+        .try_collect()
+        .await
+        .unwrap();
+    assert_eq!(keys, Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn test_history_activation_migration_backfills_enrolled_domains() {
+    let (store, _dir) = setup_state(300, 10).await;
+    let mut state = store.state.write().await;
+
+    let domain = |name: &str| Domain {
+        name: FQDN::from_ascii_str(name).unwrap(),
+    };
+
+    // Test setup: before activation, we have:
+    // * two domains end up enrolled
+    // * a third that gets enrolled and then removed
+    for (name, hash_observed) in [
+        ("example.com.", HashObserved::Hash([1u8; 32])),
+        ("example.com.", HashObserved::Hash([2u8; 32])),
+        ("sub.example.com.", HashObserved::Hash([3u8; 32])),
+        ("gone.example.org.", HashObserved::Hash([4u8; 32])),
+        ("gone.example.org.", HashObserved::NotFound),
+    ] {
+        state
+            .update_canonical(domain(name), hash_observed)
+            .await
+            .unwrap();
+    }
+
+    // The config asks for height 6, but is only seen at height 8, so activation happens there.
+    state.set_block_height(Height::from(8u32)).await.unwrap();
+    activate_history(&mut state, 6).await;
+    let start = Height::from(8u32);
+    assert_eq!(state.history_start_height().await.unwrap(), Some(start));
+
+    // Each enrolled domain ends up with one entry with its current hash, at the activation height.
+    assert_eq!(
+        state
+            .canonical_history(domain("example.com."))
+            .await
+            .unwrap(),
+        [(start, HashObserved::Hash([2u8; 32]))]
+    );
+    assert_eq!(
+        state
+            .canonical_history(domain("sub.example.com."))
+            .await
+            .unwrap(),
+        [(start, HashObserved::Hash([3u8; 32]))]
+    );
+    // A domain that was not enrolled at activation does not have an entry.
+    assert_eq!(
+        state
+            .canonical_history(domain("gone.example.org."))
+            .await
+            .unwrap(),
+        vec![]
+    );
+
+    // But after this initial backfill, any history changes in the activation block
+    // or later get added after the backfilled entries.
+    state
+        .update_canonical(domain("example.com."), HashObserved::NotFound)
+        .await
+        .unwrap();
+    state.set_block_height(Height::from(9u32)).await.unwrap();
+    state
+        .update_canonical(domain("gone.example.org."), HashObserved::Hash([5u8; 32]))
+        .await
+        .unwrap();
+
+    // Activation is idempotent, if we run the activation once more, nothing changes, we
+    // fall through without making further state changes.
+    state.activate_history_if_due().await.unwrap();
+    assert_eq!(state.history_start_height().await.unwrap(), Some(start));
+
+    assert_eq!(
+        state
+            .canonical_history(domain("example.com."))
+            .await
+            .unwrap(),
+        [
+            (start, HashObserved::Hash([2u8; 32])),
+            (start, HashObserved::NotFound),
+        ]
+    );
+    assert_eq!(
+        state
+            .canonical_history(domain("gone.example.org."))
+            .await
+            .unwrap(),
+        [(Height::from(9u32), HashObserved::Hash([5u8; 32]))]
+    );
+
+    // Pin down the exact expected keys in the history substore
+    let mut keys: Vec<String> = StateReadExt::prefix_keys(&state.store, History, "")
+        .try_collect()
+        .await
+        .unwrap();
+    keys.sort();
+    assert_eq!(
+        keys,
+        [
+            "count/.com.example",
+            "count/.com.example.sub",
+            "count/.org.example.gone",
+            "entry/.com.example.sub/00000000000000000000",
+            "entry/.com.example/00000000000000000000",
+            "entry/.com.example/00000000000000000001",
+            "entry/.org.example.gone/00000000000000000000",
+            "start_height",
         ]
     );
 }

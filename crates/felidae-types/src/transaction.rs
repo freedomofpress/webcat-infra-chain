@@ -1,7 +1,7 @@
 use felidae_proto::domain_types;
 use felidae_proto::transaction::{self as proto};
 use serde::{Deserialize, Serialize};
-use serde_with::{DisplayFromStr, hex::Hex, serde_as};
+use serde_with::{DisplayFromStr, TryFromInto, hex::Hex, serde_as};
 use std::fmt::{Debug, Display};
 use std::str::FromStr;
 use std::{hash::Hash, ops::Deref, time::Duration};
@@ -91,6 +91,7 @@ pub struct Reconfigure {
     pub admin: Admin,
 }
 
+#[serde_as]
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Config {
     pub version: u32,
@@ -101,6 +102,14 @@ pub struct Config {
     pub validators: Vec<Validator>,
     #[serde(default)]
     pub validator_config: ValidatorConfig,
+    /// Block height at which enrollment history recording begins
+    ///
+    /// At the first block whose height is at least this value, every domain in the canonical
+    /// state is given an initial history entry - from then on every canonical change is
+    /// appended to the history. If absent, it means history is not recorded.
+    #[serde_as(as = "Option<TryFromInto<u64>>")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history_activation_height: Option<Height>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -159,6 +168,7 @@ impl Config {
             onion: OnionConfig { enabled: false },
             validators: vec![],
             validator_config: ValidatorConfig::default(),
+            history_activation_height: None,
         }
     }
 }
@@ -915,6 +925,7 @@ mod tests {
             onion: OnionConfig { enabled: false },
             validators: vec![],
             validator_config: ValidatorConfig::default(),
+            history_activation_height: None,
         };
         assert_snapshot!(serde_json::to_string(&config).unwrap());
     }
@@ -960,6 +971,7 @@ mod tests {
                     onion: OnionConfig { enabled: false },
                     validators: vec![],
                     validator_config: ValidatorConfig::default(),
+                    history_activation_height: None,
                 },
             })],
         };
@@ -1004,5 +1016,27 @@ mod tests {
                 "expected invalid URL to fail deserialization: {url}"
             );
         }
+    }
+
+    #[test]
+    fn history_activation_height_parsing() {
+        let mut config = Config::template(1);
+        let json = |config: &Config| serde_json::to_value(config).unwrap();
+
+        // If the height is not set, the config without the key parses as such.
+        assert!(json(&config).get("history_activation_height").is_none());
+        let parsed: Config = serde_json::from_value(json(&config)).unwrap();
+        assert_eq!(parsed.history_activation_height, None);
+
+        // If the height is set, it is a number, which parses as the correct height.
+        config.history_activation_height = Some(Height::from(10_000u32));
+        assert_eq!(json(&config)["history_activation_height"], 10_000);
+        let parsed: Config = serde_json::from_value(json(&config)).unwrap();
+        assert_eq!(parsed, config);
+
+        // If the height is too large, we get an error when the config is parsed.
+        let mut too_big = json(&config);
+        too_big["history_activation_height"] = (i64::MAX as u64 + 1).into();
+        assert!(serde_json::from_value::<Config>(too_big).is_err());
     }
 }

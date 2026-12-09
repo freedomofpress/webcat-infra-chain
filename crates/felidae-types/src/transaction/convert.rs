@@ -262,6 +262,7 @@ impl TryFrom<proto::Config> for Config {
             onion_config,
             validators,
             validator_config,
+            history_activation_height,
         } = value;
 
         let version = version
@@ -290,6 +291,13 @@ impl TryFrom<proto::Config> for Config {
             .transpose()?
             .unwrap_or_default();
 
+        let history_activation_height = history_activation_height
+            .map(Height::try_from)
+            .transpose()
+            .map_err(|_| {
+                crate::ParseError::new::<Height>("invalid history_activation_height".to_string())
+            })?;
+
         Ok(Config {
             version,
             admins: admin_config,
@@ -297,6 +305,7 @@ impl TryFrom<proto::Config> for Config {
             onion: onion_config,
             validators,
             validator_config,
+            history_activation_height,
         })
     }
 }
@@ -310,6 +319,7 @@ impl From<Config> for proto::Config {
             onion: onion_config,
             validators,
             validator_config,
+            history_activation_height,
         } = config;
         proto::Config {
             version: version.into(),
@@ -318,6 +328,7 @@ impl From<Config> for proto::Config {
             onion_config: Some(onion_config.into()),
             validators: validators.into_iter().map(Into::into).collect(),
             validator_config: Some(validator_config.into()),
+            history_activation_height: history_activation_height.map(Into::into),
         }
     }
 }
@@ -899,6 +910,7 @@ mod tests {
         .expect("pre-validator config bytes must decode under strict parsing");
         assert!(decoded.validators.is_empty());
         assert_eq!(decoded.validator_config, ValidatorConfig::default());
+        assert_eq!(decoded.history_activation_height, None);
     }
 
     #[test]
@@ -1006,15 +1018,25 @@ mod tests {
             any::<bool>(),
             proptest::collection::vec(arb_validator(), 0..5),
             arb_validator_config(),
+            proptest::option::of((0..=i64::MAX).prop_map(|h| Height::try_from(h).unwrap())),
         )
             .prop_map(
-                |(version, admins, oracles, onion, validators, validator_config)| Config {
+                |(
+                    version,
+                    admins,
+                    oracles,
+                    onion,
+                    validators,
+                    validator_config,
+                    history_activation_height,
+                )| Config {
                     version,
                     admins,
                     oracles,
                     onion: OnionConfig { enabled: onion },
                     validators,
                     validator_config,
+                    history_activation_height,
                 },
             )
     }

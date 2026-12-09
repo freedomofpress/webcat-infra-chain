@@ -56,6 +56,8 @@ axum = { workspace = true }
 p256 = { workspace = true }
 pkcs8 = { workspace = true }
 prost = { workspace = true }
+cnidarium = { workspace = true }
+ics23 = "0.12"
 ed25519-dalek = { workspace = true }
 base64-url = { workspace = true }
 serde_with = { workspace = true }
