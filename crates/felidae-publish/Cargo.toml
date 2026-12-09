@@ -21,6 +21,5 @@ hex = { workspace = true }
 felidae-state = { path = "../felidae-state" }
 prost = { workspace = true }
 ibc-types-core-commitment = "0.16"
-ics23 = "0.10"
 ibc-proto = "0.49"
 cnidarium = { workspace = true }
